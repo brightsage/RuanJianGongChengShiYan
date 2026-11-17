@@ -1,0 +1,281 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam dpi 200
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 48
+
+' 视觉主题调色：稳重工程蓝与莫兰迪色系
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5597
+  BorderThickness 1.3
+  HeaderBackgroundColor #D9E1F2
+  FontColor #1F3864
+  FontSize 11
+  FontStyle bold
+}
+
+skinparam arrow {
+  Color #2F5597
+  FontColor #2F5597
+  FontSize 10
+  Thickness 1.2
+}
+
+' ============================================================================
+' 1. M1 数据接入 & M2 数据治理模块实体
+' ============================================================================
+package "数据采集与主数据治理 (M1 & M2)" #F2F5F9 {
+  entity "data_source\n数据源配置表" as data_source {
+    * **id** : BIGINT <<PK>>
+    --
+    * source_code : VARCHAR(32) <<UK>>
+    * name : VARCHAR(64)
+    * category : VARCHAR(16)
+    * access_type : VARCHAR(16)
+    config_json : TEXT
+    * enabled : TINYINT
+  }
+
+  entity "import_task\n数据导入任务表" as import_task {
+    * **id** : BIGINT <<PK>>
+    --
+    * **source_id** : BIGINT <<FK>>
+    * task_code : VARCHAR(32) <<UK>>
+    * status : VARCHAR(16)
+    total_records : INT
+    error_records : INT
+    * started_at : DATETIME
+    finished_at : DATETIME
+  }
+
+  entity "quality_rule\n数据质检规则表" as quality_rule {
+    * **id** : BIGINT <<PK>>
+    --
+    * rule_code : VARCHAR(32) <<UK>>
+    * target_table : VARCHAR(64)
+    * target_field : VARCHAR(64)
+    * rule_type : VARCHAR(16)
+    rule_param : VARCHAR(256)
+    * enabled : TINYINT
+  }
+
+  entity "student_master\n学生主数据表" as student_master {
+    * **id** : BIGINT <<PK>>
+    --
+    * sno : VARCHAR(20) <<UK>>
+    * name : VARCHAR(32)
+    * gender : VARCHAR(4)
+    * college : VARCHAR(64)
+    * major : VARCHAR(64)
+    * clazz : VARCHAR(32)
+    * grade : INT
+    * status : VARCHAR(16)
+  }
+}
+
+' ============================================================================
+' 2. M3 学生成长画像模块实体
+' ============================================================================
+package "学生画像与能力度量 (M3)" #F4F7FC {
+  entity "student_profile\n学生基础画像表" as student_profile {
+    * **id** : BIGINT <<PK>>
+    --
+    * **student_id** : BIGINT <<FK, UK>>
+    total_credits : DECIMAL(5,1)
+    gpa : DECIMAL(4,2)
+    failed_count : INT
+    honor_count : INT
+    active_tags : VARCHAR(512)
+    * updated_at : DATETIME
+  }
+
+  entity "metric_value\n指标计算分值表" as metric_value {
+    * **id** : BIGINT <<PK>>
+    --
+    * **student_id** : BIGINT <<FK>>
+    * term : VARCHAR(16)
+    * metric_code : VARCHAR(32)
+    raw_value : DECIMAL(10,2)
+    score : DECIMAL(5,2)
+  }
+
+  entity "profile_snapshot\n画像综合快照表" as profile_snapshot {
+    * **id** : BIGINT <<PK>>
+    --
+    * **student_id** : BIGINT <<FK>>
+    * term : VARCHAR(16)
+    academic_score : DECIMAL(5,2)
+    project_score : DECIMAL(5,2)
+    research_score : DECIMAL(5,2)
+    comprehensive_score : DECIMAL(5,2)
+    radar_json : TEXT
+    * snapshot_at : DATETIME
+  }
+}
+
+' ============================================================================
+' 3. M4 学业分析与风险预警模块实体
+' ============================================================================
+package "学业分析与风险预警 (M4)" #FFF8F8 {
+  entity "alert_rule\n学业预警规则表" as alert_rule {
+    * **id** : BIGINT <<PK>>
+    --
+    * rule_code : VARCHAR(16) <<UK>>
+    * name : VARCHAR(64)
+    * metric : VARCHAR(32)
+    * operator : VARCHAR(8)
+    * threshold : DECIMAL(10,2)
+    * level : VARCHAR(8)
+    notify_target : VARCHAR(128)
+    * enabled : TINYINT
+  }
+
+  entity "alert_record\n预警事件记录表" as alert_record {
+    * **id** : BIGINT <<PK>>
+    --
+    * **student_id** : BIGINT <<FK>>
+    * **rule_id** : BIGINT <<FK>>
+    * level : VARCHAR(8)
+    * status : VARCHAR(16)
+    * metric_value : DECIMAL(10,2)
+    assignee : VARCHAR(32)
+    * created_at : DATETIME
+    closed_at : DATETIME
+  }
+
+  entity "intervention_record\n干预处置留痕表" as intervention_record {
+    * **id** : BIGINT <<PK>>
+    --
+    * **alert_id** : BIGINT <<FK>>
+    * action : VARCHAR(16)
+    measures : VARCHAR(500)
+    note : VARCHAR(500)
+    * operator : VARCHAR(32)
+    * created_at : DATETIME
+  }
+}
+
+' ============================================================================
+' 4. M5 职业发展与推荐模块实体
+' ============================================================================
+package "职业发展与推荐 (M5)" #F9F9FB {
+  entity "job_catalog\n职业岗位库表" as job_catalog {
+    * **id** : BIGINT <<PK>>
+    --
+    * job_code : VARCHAR(32) <<UK>>
+    * title : VARCHAR(64)
+    * industry : VARCHAR(32)
+    * min_degree : VARCHAR(16)
+    * status : VARCHAR(16)
+    salary_range : VARCHAR(32)
+    description : TEXT
+  }
+
+  entity "job_requirement\n岗位能力要求表" as job_requirement {
+    * **id** : BIGINT <<PK>>
+    --
+    * **job_id** : BIGINT <<FK>>
+    * skill_tag : VARCHAR(32)
+    * weight : DECIMAL(3,2)
+    * min_score : DECIMAL(5,2)
+  }
+
+  entity "recommendation_record\n推荐历史记录表" as recommendation_record {
+    * **id** : BIGINT <<PK>>
+    --
+    * **student_id** : BIGINT <<FK>>
+    * **job_id** : BIGINT <<FK>>
+    * match_score : DECIMAL(5,2)
+    advantage_tags : VARCHAR(256)
+    gap_tags : VARCHAR(256)
+    student_feedback : VARCHAR(16)
+    * created_at : DATETIME
+  }
+}
+
+' ============================================================================
+' 5. M6 数据服务与安全鉴权模块实体
+' ============================================================================
+package "数据服务与安全管控 (M6)" #F8F9FA {
+  entity "sys_user_role\n统一用户角色表" as sys_user_role {
+    * **id** : BIGINT <<PK>>
+    --
+    * username : VARCHAR(32) <<UK>>
+    * password_hash : VARCHAR(128)
+    * salt : VARCHAR(64)
+    * role : VARCHAR(16)
+    * scope_type : VARCHAR(16)
+    org_id : VARCHAR(64)
+    * enabled : TINYINT
+  }
+
+  entity "data_service\n数据服务目录表" as data_service {
+    * **id** : BIGINT <<PK>>
+    --
+    * service_code : VARCHAR(32) <<UK>>
+    * name : VARCHAR(64)
+    * path : VARCHAR(128) <<UK>>
+    * version : VARCHAR(16)
+    * method : VARCHAR(8)
+    * rate_limit_per_min : INT
+    * status : VARCHAR(16)
+  }
+
+  entity "data_service_grant\n服务授权凭证表" as data_service_grant {
+    * **id** : BIGINT <<PK>>
+    --
+    * **user_id** : BIGINT <<FK>>
+    * **service_id** : BIGINT <<FK>>
+    * token_hash : VARCHAR(128) <<UK>>
+    * quota_total : INT
+    quota_used : INT
+    * mask_level : VARCHAR(16)
+    * expires_at : DATETIME
+    * is_revoked : TINYINT
+  }
+
+  entity "data_service_audit\n服务调用审计表" as data_service_audit {
+    * **id** : BIGINT <<PK>>
+    --
+    * **service_id** : BIGINT <<FK>>
+    * caller_id : VARCHAR(32)
+    * request_id : VARCHAR(64)
+    * method : VARCHAR(8)
+    * status_code : INT
+    * is_masked : TINYINT
+    * created_at : DATETIME
+  }
+}
+
+' ============================================================================
+' 实体间关系约束连接 (Entity Relationships)
+' ============================================================================
+
+' 数据接入与主数据
+data_source ||--o{ import_task : "1:N 采集任务调度"
+
+' 学生主数据核心发散关联
+student_master ||--|| student_profile : "1:1 核心成长画像"
+student_master ||--o{ metric_value : "1:N 历年指标成绩"
+student_master ||--o{ profile_snapshot : "1:N 周期画像快照"
+student_master ||--o{ alert_record : "1:N 触发学业预警"
+student_master ||--o{ recommendation_record : "1:N 个性化岗位推荐"
+
+' 学业预警处置流转
+alert_rule ||--o{ alert_record : "1:N 规则判定触发"
+alert_record ||--o{ intervention_record : "1:N 帮扶干预留痕"
+
+' 职业岗位匹配
+job_catalog ||--o{ job_requirement : "1:N 能力权重分解"
+job_catalog ||--o{ recommendation_record : "1:N 岗位匹配结果"
+
+' 数据服务安全授权与调用审计
+sys_user_role ||--o{ data_service_grant : "1:N 持有调用令牌"
+data_service ||--o{ data_service_grant : "1:N 授权访问策略"
+data_service ||--o{ data_service_audit : "1:N 记录访问流水"
+
+@enduml
