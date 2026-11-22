@@ -309,15 +309,15 @@ Store::Store(const AppOptions& options) : db(options.database_path), clock_(opti
     Statement count(db, "SELECT count(*) FROM users");
     count.step();
     if (count.integer(0) == 0 && !options.bootstrap_password.empty()) {
-        if (options.bootstrap_password.size() < 12)
-            throw std::invalid_argument("bootstrap password must have at least 12 characters");
+        if (options.bootstrap_password.size() < minimum_password_length)
+            throw std::invalid_argument("bootstrap password must have at least 6 characters");
         const auto salt = random_token("");
         Statement(db, "INSERT INTO users VALUES(?,?,?,?,?,'','','',1)")
             .bind(1, random_token("u_")).bind(2, options.bootstrap_username)
             .bind(3, password_hash(options.bootstrap_password, salt)).bind(4, salt)
             .bind(5, "system_admin").step();
     } else if (count.integer(0) == 0 && options.require_bootstrap) {
-        throw std::invalid_argument("first start requires PLATFORM_ADMIN_PASSWORD (at least 12 characters)");
+        throw std::invalid_argument("first start requires PLATFORM_ADMIN_PASSWORD (at least 6 characters)");
     }
     tx.commit();
 }

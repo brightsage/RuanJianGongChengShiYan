@@ -40,7 +40,7 @@ ctest --preset windows-vs2026
 
 组内接口约定见 [职业推荐联调说明](docs/职业推荐联调说明.md)
 
-首次启动正式模式前设置至少 12 字符的 `PLATFORM_ADMIN_PASSWORD`，用于创建 `admin` 账号。权限管理与账号创建见 [数据服务与权限管理](docs/data-services.md)
+首次启动正式模式前设置至少 6 字符的 `PLATFORM_ADMIN_PASSWORD`，用于创建 `admin` 账号。权限管理与账号创建见 [数据服务与权限管理](docs/data-services.md)
 
 一条命令跑通 M1→M6 的端到端演示见 [scripts/e2e_demo.py](scripts/e2e_demo.py)：先启动服务，再执行 `py -3 scripts/e2e_demo.py 8090`。
 

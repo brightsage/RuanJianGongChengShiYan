@@ -4,16 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>职业发展推荐 · 学生成长中台</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/data-services.css">
   <script src="/career.js" defer></script>
 </head>
-<body>
-  <header>
-    <h1>职业发展推荐</h1>
-    <p id="career-mode">正在连接平台…</p>
-  </header>
-  <main class="career">
-    <nav class="career-actions"><a href="/">返回平台首页</a><a href="/workspace">返回工作台</a><button type="button" id="career-logout" hidden>退出登录</button></nav>
+<body class="module-page">
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="/workspace" aria-label="学生成长中台首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>学生成长中台</strong><small>统一业务工作台</small></span>
+    </a>
+    <nav class="nav" aria-label="平台导航">
+      <div class="nav-group subpage-nav">
+        <a class="nav-link" href="/workspace#overview"><span class="nav-icon icon-home" aria-hidden="true"></span>系统概览</a>
+        <a class="nav-link" href="/workspace#ingestion"><span class="nav-icon icon-inbox" aria-hidden="true"></span>数据接入</a>
+        <a class="nav-link" href="/workspace#governance"><span class="nav-icon icon-layers" aria-hidden="true"></span>数据治理</a>
+        <a class="nav-link" href="/workspace#profile"><span class="nav-icon icon-person" aria-hidden="true"></span>学生画像</a>
+        <a class="nav-link" href="/workspace#alerts"><span class="nav-icon icon-flag" aria-hidden="true"></span>学业预警</a>
+      </div>
+      <div class="nav-group nav-extra">
+        <a class="nav-link active" aria-current="page" href="/career"><span class="nav-icon icon-case" aria-hidden="true"></span>职业发展推荐</a>
+        <a class="nav-link" href="/data-services"><span class="nav-icon icon-lock" aria-hidden="true"></span>数据服务与权限</a>
+        <a class="nav-link" href="/workspace#api"><span class="nav-icon icon-code" aria-hidden="true"></span>接口测试台</a>
+      </div>
+    </nav>
+  </aside>
+  <main class="content career">
+    <header class="topbar"><div class="eyebrow">工作台 / 职业发展推荐</div><button class="btn ghost" type="button" id="career-logout" hidden>退出登录</button></header>
+    <div class="module-intro"><h1>职业发展推荐</h1><p id="career-mode" role="status">正在连接平台…</p></div>
     <section id="career-login" hidden>
       <h2>统一登录</h2>
       <form id="login-form">
@@ -119,6 +138,7 @@
       <div id="recommendation-list" class="modules"></div>
     </section>
   </main>
+</div>
   <template id="requirement-template">
     <div class="career-grid requirement">
       <label>能力标识<input name="competency_code" required maxlength="120" placeholder="例如 programming"></label>

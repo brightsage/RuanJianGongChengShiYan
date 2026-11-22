@@ -4,7 +4,7 @@
 
 平台身份认证与审计使用仓库内置的 `platform/crypto.cpp`，不需要 OpenSSL；MySQL 和 JSON 使用平台共享实现。
 
-首次启动设置 `PLATFORM_ADMIN_PASSWORD`（至少 12 个字符），创建用户名为 `admin` 的系统管理员。默认连接为 `mysql://platform:PlatformPass123!@127.0.0.1:3307/student_platform`，可用 `PLATFORM_DB_URL` 或 `PLATFORM_DB_HOST/PORT/USER/PASSWORD/NAME` 覆盖。已有数据库不会因重启重置密码。
+首次启动设置 `PLATFORM_ADMIN_PASSWORD`（至少 6 个字符），创建用户名为 `admin` 的系统管理员。默认连接为 `mysql://platform:PlatformPass123!@127.0.0.1:3307/student_platform`，可用 `PLATFORM_DB_URL` 或 `PLATFORM_DB_HOST/PORT/USER/PASSWORD/NAME` 覆盖。已有数据库不会因重启重置密码。
 
 请求前缀：`/api/modules/data-services`。登录 `POST /login` 提交 `username,password`，返回 Bearer `access_token` 和 Unix 秒 `expires_at`。令牌只返回一次，数据库仅保存摘要；有效期 1 小时。`GET /me` 获取当前身份，`POST /logout` 撤销当前会话。
 

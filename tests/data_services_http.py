@@ -60,7 +60,12 @@ class Server:
 def main():
     database = f"student_platform_services_test_{os.getpid()}_{int(time.time() * 1000)}"
     with Server(database) as server:
-        for path, marker in [("/data-services", "用户管理"), ("/data-services.js", "Authorization"), ("/data-services.css", "hidden")]:
+        for path, marker in [
+            ("/data-services", "用户管理"),
+            ("/data-services.js", "Authorization"),
+            ("/data-services.css", ".module-page"),
+            ("/workspace.css", "[hidden]"),
+        ]:
             assert marker in request(server.port, "GET", path)
         server.call("GET", "/users", expected=401)
         admin = server.call("POST", "/login", {"username": "admin", "password": "http-admin-password"})["access_token"]

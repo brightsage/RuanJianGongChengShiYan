@@ -1,4 +1,6 @@
 const API = '/api/modules';
+const SESSION_TOKEN = 'growth-platform.session';
+const SESSION_USER = 'growth-platform.username';
 
 const state = {
   tab: 'overview',
@@ -10,8 +12,8 @@ const state = {
   runTaskId: null,
   alertId: null,
   alerts: [],
-  token: '',
-  username: '',
+  token: sessionStorage.getItem(SESSION_TOKEN) || '',
+  username: sessionStorage.getItem(SESSION_USER) || '',
   pendingTab: null,
   ruleRows: [],
   masterRows: [],
@@ -177,7 +179,8 @@ function openLogin(pendingTab = null) {
   state.pendingTab = pendingTab;
   const dialog = $('#login-dialog');
   if (!dialog.open) dialog.showModal();
-  $('#login-password').focus();
+  const field = $('#login-username').value ? '#login-password' : '#login-username';
+  $(field).focus();
 }
 
 async function submitLogin(event) {
@@ -191,6 +194,9 @@ async function submitLogin(event) {
     });
     state.token = data.access_token;
     state.username = username;
+    sessionStorage.setItem(SESSION_TOKEN, state.token);
+    sessionStorage.setItem(SESSION_USER, username);
+    state.loaded.clear();
     $('#login-password').value = '';
     $('#login-dialog').close();
     updateIdentity();
@@ -208,13 +214,36 @@ async function submitLogin(event) {
   }
 }
 
-function logout() {
+function clearSession() {
   state.token = '';
   state.username = '';
+  sessionStorage.removeItem(SESSION_TOKEN);
+  sessionStorage.removeItem(SESSION_USER);
+  state.loaded.clear();
+  state.selectedStudent = null;
+  $('#profile-detail').innerHTML = empty('选择学生查看画像。');
+  $('#run-panel').hidden = true;
+  $('#alert-history').hidden = true;
+  $('#recalc-result').hidden = true;
+  $('#batch-result').hidden = true;
+  $('#master-result').innerHTML = empty('输入学生主数据 ID 查询。');
+  $('#api-output').textContent = '等待发送请求';
   updateIdentity();
-  state.loaded.delete('overview');
-  switchTab('overview');
-  showToast('已退出登录。');
+}
+
+async function logout() {
+  try {
+    await api(`${API}/data-services/logout`, { method: 'POST' });
+    clearSession();
+    switchTab('overview');
+    showToast('已退出登录。');
+  } catch (error) {
+    if (error.status === 401) {
+      clearSession();
+      switchTab('overview');
+    }
+    showToast(error.message, true);
+  }
 }
 
 const tabInfo = {
@@ -222,6 +251,7 @@ const tabInfo = {
   ingestion: { title: '数据接入', crumb: '工作台 / 数据接入', loader: loadIngestion },
   governance: { title: '数据治理', crumb: '工作台 / 数据治理', loader: loadGovernance },
   profile: { title: '学生画像', crumb: '工作台 / 学生画像', loader: loadProfile },
+  api: { title: '接口测试台', crumb: '工作台 / 接口测试台', loader: loadApiCatalog },
   alerts: { title: '学业预警', crumb: '工作台 / 学业预警', loader: loadAlerts },
 };
 
@@ -232,18 +262,23 @@ function switchTab(tab) {
     return;
   }
   state.tab = tab;
-  $$('.nav-item').forEach((button) => button.classList.toggle('active', button.dataset.tab === tab));
+  $$('.nav-item').forEach((button) => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $$('.panel').forEach((panel) => panel.classList.toggle('active', panel.id === `panel-${tab}`));
-  $('#page-title').textContent = tabInfo[tab].title;
+  const hash = tab === 'overview' ? '' : `#${tab}`;
+  if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
   $('#crumb').textContent = tabInfo[tab].crumb;
   if (!state.loaded.has(tab)) {
     state.loaded.add(tab);
     tabInfo[tab].loader().catch((error) => {
       state.loaded.delete(tab);
       if (error.status === 401) {
-        state.token = '';
-        state.username = '';
-        updateIdentity();
+        clearSession();
+        switchTab('overview');
         openLogin(tab);
       }
       showToast(error.message, true);
@@ -254,10 +289,10 @@ function switchTab(tab) {
 function refreshCurrent() {
   tabInfo[state.tab].loader().catch((error) => {
     if (error.status === 401) {
-      state.token = '';
-      state.username = '';
-      updateIdentity();
-      openLogin(state.tab);
+      const previousTab = state.tab;
+      clearSession();
+      switchTab('overview');
+      openLogin(previousTab);
     }
     showToast(error.message, true);
   });
@@ -279,63 +314,115 @@ function kpi(label, value, hint) {
   return `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(hint)}</small></div>`;
 }
 
-function settled(result, fallback) {
-  return result.status === 'fulfilled' && result.value !== null ? result.value : fallback;
+function optionalResult(result) {
+  return result.status === 'fulfilled' ? result.value : null;
+}
+
+const moduleTabs = {
+  'data-ingestion': 'ingestion',
+  'data-governance': 'governance',
+  'student-profile': 'profile',
+  'academic-alerts': 'alerts',
+};
+const moduleLinks = {
+  'career-recommendation': '/career',
+  'data-services': '/data-services',
+};
+const moduleDisplay = {
+  'data-ingestion': ['inbox', '数据接入', '管理数据源、导入任务与结果'],
+  'data-governance': ['layers', '数据治理', '核查规则与学生主数据'],
+  'student-profile': ['person', '学生画像', '查看指标、标签与报告'],
+  'academic-alerts': ['flag', '学业预警', '发现、认领与处置风险'],
+  'career-recommendation': ['case', '职业发展推荐', '岗位匹配与就业去向'],
+  'data-services': ['lock', '数据服务与权限', '数据开放、授权和审计'],
+};
+
+function renderClassChart(dashboard) {
+  const chart = $('#class-chart');
+  const counts = Object.entries(dashboard?.distribution || {});
+  const total = counts.reduce((sum, [, count]) => sum + count, 0);
+  if (!total) {
+    const message = state.token
+      ? dashboard ? '当前范围内暂无学生数据' : '当前范围内暂无学生数据或缺少查看权限'
+      : '登录后查看班级分布';
+    chart.innerHTML = `<div class="chart-empty">
+      <div class="chart-empty-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <strong>${message}</strong>
+    </div>`;
+    return;
+  }
+  const max = Math.max(...counts.map(([, count]) => count));
+  chart.innerHTML = counts.sort(([a], [b]) => a.localeCompare(b, 'zh', { numeric: true }))
+    .map(([label, count]) => `<div class="chart-row">
+      <span>${escapeHtml(label)}</span>
+      <div class="chart-track"><div style="width: ${100 * count / max}%"></div></div>
+      <b>${escapeHtml(count)}</b>
+    </div>`).join('');
 }
 
 async function loadOverview() {
-  const results = await Promise.allSettled([
+  const token = state.token;
+  const moduleRequest = api(API).catch(() => []);
+  const protectedRequests = token ? [
     api(`${API}/data-ingestion/sources`),
     api(`${API}/data-ingestion/tasks`),
     api(`${API}/student-profile/students`),
-    api(`${API}/academic-alerts/dashboard`),
+    api(`${API}/academic-alerts/dashboard?group=class`),
     api(`${API}/data-governance/quality-report`),
-    api('/api/modules'),
-  ]);
-  const sources = settled(results[0], []);
-  const tasks = settled(results[1], []);
-  const students = settled(results[2], []);
-  const dashboard = settled(results[3], {});
-  const quality = unwrapM2(settled(results[4], {})) || {};
-  const modules = settled(results[5], []);
-  const authed = Boolean(state.token);
-
+  ] : [];
+  const [modules, results] = await Promise.all([moduleRequest, Promise.allSettled(protectedRequests)]);
+  if (token !== state.token) return;
+  const [sources, tasks, students, dashboard, qualityResult] = results.map(optionalResult);
+  const quality = unwrapM2(qualityResult);
   $('#overview-kpis').innerHTML = [
-    kpi('数据源', authed ? sources.length : '—', 'M1 · MySQL'),
-    kpi('导入任务', authed ? tasks.length : '—', 'M1 · 可执行'),
-    kpi('学生', authed ? students.length : '—', 'M3 · 画像'),
-    kpi('待处理预警', authed ? (dashboard.active_alerts ?? '—') : '—', 'M4 · 落库'),
-    kpi('质量得分', authed ? (quality.quality_score ?? '—') : '—', 'M2 · 落库'),
+    kpi('学生档案', students?.length ?? '—', '当前账号可见学生'),
+    kpi('数据源', sources?.length ?? '—', tasks ? `导入任务 ${tasks.length} 个` : '查看数据接入'),
+    kpi('活跃预警', dashboard?.active_alerts ?? '—', dashboard ? `逾期 ${dashboard.overdue_alerts} 条` : '查看学业预警'),
+    kpi('数据质量', quality?.quality_score ?? '—', '质量报告得分'),
   ].join('');
+  renderClassChart(dashboard);
 
-  const hint = $('#overview-login-hint');
-  if (hint) hint.hidden = authed;
+  const available = new Set(modules.map((module) => module.id));
+  $('#module-list').innerHTML = Object.entries(moduleDisplay)
+    .filter(([id]) => !available.size || available.has(id))
+    .map(([id, [icon, label, description]]) => {
+      const content = `<span class="module-icon"><span class="nav-icon icon-${icon}" aria-hidden="true"></span></span>
+        <span><strong>${label}</strong><small>${description}</small></span><span class="module-arrow" aria-hidden="true">↗</span>`;
+      return moduleTabs[id]
+        ? `<button class="module-row" type="button" data-open="${moduleTabs[id]}">${content}</button>`
+        : `<a class="module-row" href="${moduleLinks[id]}">${content}</a>`;
+    }).join('');
+}
 
-  const tabByModule = {
-    'data-ingestion': 'ingestion',
-    'data-governance': 'governance',
-    'student-profile': 'profile',
-    'academic-alerts': 'alerts',
-  };
-  const linkByModule = {
-    'career-recommendation': '/career',
-    'data-services': '/data-services',
-  };
-  $('#module-list').innerHTML = modules.length
-    ? modules.map((module) => {
-      const count = Array.isArray(module.routes) ? module.routes.length : 0;
-      const action = tabByModule[module.id]
-        ? `<button class="link" data-goto="${tabByModule[module.id]}">打开</button>`
-        : linkByModule[module.id]
-          ? `<a href="${linkByModule[module.id]}">打开 ↗</a>`
-          : '';
-      return `<div class="module-row">
-        <div><div class="name">${escapeHtml(module.name)}</div>
-        <div class="meta">${escapeHtml(module.id)} · ${count} 条路由</div></div>
-        ${action}
-      </div>`;
-    }).join('')
-    : empty('读取模块列表失败。');
+async function loadApiCatalog() {
+  const modules = await api(API);
+  $('#api-routes').innerHTML = modules.map((module) => `<details class="route-group">
+    <summary>${escapeHtml(module.name)} <span>${module.routes.length} 条</span></summary>
+    ${module.routes.map(({ method, path }) => {
+      const label = `<span class="badge neutral">${escapeHtml(method)}</span> <code>${escapeHtml(path)}</code>`;
+      return method === 'GET'
+        ? `<button type="button" class="route-entry" data-path="${escapeHtml(path)}">${label}</button>`
+        : `<div class="route-entry">${label}</div>`;
+    }).join('')}
+  </details>`).join('');
+}
+
+async function sendApiRequest(event) {
+  event.preventDefault();
+  const path = $('#api-path').value.trim();
+  const requestUrl = new URL(path, location.origin);
+  const output = $('#api-output');
+  if (!path.startsWith('/api/') || !requestUrl.pathname.startsWith('/api/') || /[:\\]/.test(path.split('?')[0])) {
+    output.textContent = '请输入 /api/ 下的相对路径，并用具体值替换路径参数。';
+    return;
+  }
+  output.textContent = '正在请求…';
+  try {
+    const result = await api(requestUrl.pathname + requestUrl.search);
+    output.textContent = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
+  } catch (error) {
+    output.textContent = `${error.status ? `HTTP ${error.status} · ` : ''}${error.message}`;
+  }
 }
 
 async function loadIngestion() {
@@ -635,7 +722,7 @@ function renderProfile(profile) {
       <div class="profile-meta">${escapeHtml(student.student_id)} · ${escapeHtml(student.major || '未设置专业')} · ${escapeHtml(student.class_name || '未设置班级')}</div>
       <div class="profile-meta">学期：${escapeHtml(term || '未指定')}</div>
     </div>
-    <a class="btn ghost small" href="${reportPath}" target="_blank" rel="noopener">打开画像报告</a>
+    <button class="btn ghost small" type="button" data-report-path="${escapeHtml(reportPath)}">打开画像报告</button>
   </div>
   <div class="card-head"><h3>指标</h3>${badge(`${metrics.length} 项`, 'info')}</div>
   ${metrics.length ? `<table><thead><tr><th>指标</th><th>数值</th><th>单位</th><th>来源</th><th>计算时间</th></tr></thead><tbody>${metrics.map((metric) => `<tr>
@@ -857,9 +944,16 @@ function bindEvents() {
       tabInfo[tab].loader().catch((error) => showToast(error.message, true));
     });
   });
-  $('#module-list').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-goto]');
-    if (button) switchTab(button.dataset.goto);
+  $('#panel-overview').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-open]');
+    if (button) switchTab(button.dataset.open);
+  });
+  $('#api-form').addEventListener('submit', sendApiRequest);
+  $('#api-routes').addEventListener('click', (event) => {
+    const route = event.target.closest('[data-path]');
+    if (!route) return;
+    $('#api-path').value = route.dataset.path;
+    $('#api-path').focus();
   });
 
   $('#toggle-source-form').addEventListener('click', () => { $('#source-form').hidden = false; });
@@ -892,6 +986,29 @@ function bindEvents() {
     renderMasterList();
   });
 
+  $('#profile-detail').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-report-path]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const html = await api(button.dataset.reportPath);
+      const dialog = $('#report-dialog');
+      dialog.querySelector('iframe').srcdoc = html;
+      dialog.showModal();
+    } catch (error) {
+      showToast(error.message, true);
+      if (error.status === 401) {
+        clearSession();
+        switchTab('overview');
+        openLogin('profile');
+      }
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $('#report-dialog').addEventListener('close', (event) => {
+    event.currentTarget.querySelector('iframe').removeAttribute('srcdoc');
+  });
   $('#student-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-student-id]');
     if (button) selectStudent(button.dataset.studentId).catch((error) => showToast(error.message, true));
@@ -932,7 +1049,22 @@ function bindEvents() {
   });
 }
 
-bindEvents();
-updateIdentity();
-checkHealth();
-switchTab('overview');
+async function startWorkspace() {
+  const cell = location.hash.slice(1);
+  const target = Object.hasOwn(tabInfo, cell) ? cell : 'overview';
+  bindEvents();
+  checkHealth();
+  if (state.token) {
+    try {
+      const principal = await api(`${API}/data-services/me`);
+      state.username = principal.username;
+    } catch (error) {
+      if (error.status === 401) clearSession();
+    }
+  }
+  updateIdentity();
+  if (requiresLogin(target) && !state.token) switchTab('overview');
+  switchTab(target);
+}
+
+startWorkspace();

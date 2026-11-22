@@ -1,4 +1,4 @@
-﻿#include "store.hpp"
+#include "store.hpp"
 #include "platform/crypto.hpp"
 
 #include <algorithm>
@@ -190,7 +190,7 @@ void install_identity_routes(App& app, const std::shared_ptr<security::Security>
     add("POST", "/users", [sec, store](const Request& request) {
         const auto p = sec->authorize(request, "users.manage"); const auto input = body(request);
         const auto username = text(input, "username", 100), password = text(input, "password", 1024);
-        if (password.size() < 12) throw std::invalid_argument("password must have at least 12 characters");
+        if (password.size() < minimum_password_length) throw std::invalid_argument("password must have at least 6 characters");
         const auto role = text(input, "role", 100);
         const auto org = optional_text(input, "org_id"), cls = optional_text(input, "class_id"), student = optional_text(input, "student_no");
         Statement role_row(store->db, "SELECT scope_type FROM roles WHERE code=?"); role_row.bind(1, role);
@@ -228,7 +228,7 @@ void install_identity_routes(App& app, const std::shared_ptr<security::Security>
         std::string salt, hash;
         if (input.contains("password")) {
             const auto password = text(input, "password", 1024);
-            if (password.size() < 12) throw std::invalid_argument("password must have at least 12 characters");
+            if (password.size() < minimum_password_length) throw std::invalid_argument("password must have at least 6 characters");
             salt = random_token(""); hash = password_hash(password, salt);
         }
         AuditEvent event{"user.update", "user", id}; event.before = before; event.after = input;

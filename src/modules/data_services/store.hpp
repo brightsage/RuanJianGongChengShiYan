@@ -7,6 +7,8 @@
 #include <mutex>
 
 namespace platform::data_services {
+inline constexpr std::size_t minimum_password_length = 6;
+
 class Statement {
 public:
     Statement(Database& db, std::string sql);

@@ -9,59 +9,67 @@
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">SG</div>
-      <div><strong>学生成长中台</strong><span>统一业务工作台</span></div>
-    </div>
-    <nav class="nav" id="tabs" aria-label="业务模块">
-      <button class="nav-item active" data-tab="overview"><span>01</span>系统概览</button>
-      <button class="nav-item" data-tab="ingestion"><span>02</span>数据接入</button>
-      <button class="nav-item" data-tab="governance"><span>03</span>数据治理</button>
-      <button class="nav-item" data-tab="profile"><span>04</span>学生画像</button>
-      <button class="nav-item" data-tab="alerts"><span>05</span>学业预警</button>
+    <a class="brand" href="/workspace" aria-label="学生成长中台首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>学生成长中台</strong><small>统一业务工作台</small></span>
+    </a>
+    <nav class="nav" aria-label="平台导航">
+      <div class="nav-group">
+        <button class="nav-item active" aria-current="page" type="button" data-tab="overview"><span class="nav-icon icon-home" aria-hidden="true"></span>系统概览</button>
+        <button class="nav-item" type="button" data-tab="ingestion"><span class="nav-icon icon-inbox" aria-hidden="true"></span>数据接入</button>
+        <button class="nav-item" type="button" data-tab="governance"><span class="nav-icon icon-layers" aria-hidden="true"></span>数据治理</button>
+        <button class="nav-item" type="button" data-tab="profile"><span class="nav-icon icon-person" aria-hidden="true"></span>学生画像</button>
+        <button class="nav-item" type="button" data-tab="alerts"><span class="nav-icon icon-flag" aria-hidden="true"></span>学业预警</button>
+      </div>
+      <div class="nav-group nav-extra">
+        <a class="nav-link" href="/career"><span class="nav-icon icon-case" aria-hidden="true"></span>职业发展推荐</a>
+        <a class="nav-link" href="/data-services"><span class="nav-icon icon-lock" aria-hidden="true"></span>数据服务与权限</a>
+        <button type="button" class="nav-item" data-tab="api"><span class="nav-icon icon-code" aria-hidden="true"></span>接口测试台</button>
+      </div>
     </nav>
-    <div class="side-links">
-      <a href="/career">职业发展推荐 <span>↗</span></a>
-      <a href="/data-services">数据服务与权限 <span>↗</span></a>
-      <a href="/">接口测试台 <span>↗</span></a>
-    </div>
-    <div class="side-foot">develop · 本地演示</div>
   </aside>
 
   <main class="content">
     <header class="topbar">
-      <div>
-        <p class="eyebrow" id="crumb">工作台 / 系统概览</p>
-        <h1 id="page-title">系统概览</h1>
-      </div>
+      <h1 class="eyebrow" id="crumb">工作台 / 系统概览</h1>
       <div class="topbar-actions">
-        <span id="health" class="badge neutral">检查中</span>
+        <span id="health" class="badge neutral" role="status">检查中</span>
         <span id="identity" class="badge neutral">未登录</span>
-        <button class="btn ghost" id="login-button">登录</button>
+        <button class="btn" id="login-button">登录</button>
         <button class="btn ghost" id="logout-button" hidden>退出</button>
-        <button class="btn ghost" id="refresh">刷新当前页</button>
+        <button class="btn ghost" id="refresh">刷新</button>
       </div>
     </header>
 
-    <section class="panel active" id="panel-overview">
-      <div class="kpi-grid" id="overview-kpis"></div>
-      <p class="notice" id="overview-login-hint" hidden>未登录：概览数据需要登录后查看（右上角“登录”，admin / AdminPassword123!）。</p>
-      <div class="two-col">
-        <div class="card">
-          <div class="card-head"><h2>六个模块</h2><span class="hint">来自 /api/modules</span></div>
+    <section class="panel active" id="panel-overview" aria-label="系统概览">
+      <div class="overview-hero">
+        <div class="hero-copy">
+          <h2>学生成长概览</h2>
+          <p>查看学生画像、数据质量与学业预警，快速进入各业务模块。</p>
+          <div class="toolbar-actions">
+            <button class="btn" type="button" data-open="profile">查看学生画像 <span aria-hidden="true">→</span></button>
+            <button class="btn ghost" type="button" data-open="alerts">查看学业预警</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orbit"></div>
+          <div class="hero-tile"><span></span><span></span><span></span><span></span></div>
+          <div class="hero-spark">✦</div><div class="hero-dot"></div>
+        </div>
+      </div>
+      <div class="kpi-grid overview-kpis" id="overview-kpis" aria-label="关键指标"></div>
+      <div class="overview-grid">
+        <section class="card overview-card">
+          <div class="card-head">
+            <div><h2>班级学生分布</h2><p class="hint">按当前账号可见学生统计</p></div>
+            <button class="text-button" type="button" data-open="alerts">预警明细 <span aria-hidden="true">↗</span></button>
+          </div>
+          <div id="class-chart" class="class-chart" aria-live="polite"></div>
+        </section>
+        <section class="card overview-card">
+          <div class="card-head"><h2>业务模块</h2></div>
           <div id="module-list" class="module-list"></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>演示路径</h2></div>
-          <ol class="steps">
-            <li><b>数据接入</b>：查看教务数据源，执行一次导入。</li>
-            <li><b>数据治理</b>：查看质量规则和治理报告。</li>
-            <li><b>学生画像</b>：打开张三的指标、标签和报告。</li>
-            <li><b>学业预警</b>：生成预警，认领并处置。</li>
-            <li><b>职业 / 权限</b>：从左侧进入 M5、M6 页面。</li>
-          </ol>
-          <p class="notice">M1–M6 均已落库到 MySQL。演示数据可以执行 <code>py -3 scripts/e2e_demo.py 8090</code> 一键生成。</p>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -83,11 +91,11 @@
         <div class="span-2"><button class="btn">保存数据源</button></div>
       </form>
       <div class="card">
-        <div class="card-head"><h3>数据源</h3><span class="hint">GET /sources</span></div>
+        <div class="card-head"><h3>数据源</h3></div>
         <div id="source-list"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h3>导入任务</h3><span class="hint">GET /tasks</span></div>
+        <div class="card-head"><h3>导入任务</h3></div>
         <div id="task-list"></div>
       </div>
       <div class="card" id="run-panel" hidden>
@@ -108,11 +116,10 @@
           <button class="btn ghost" id="recalc-metrics">触发指标重算</button>
         </div>
       </div>
-      <p class="notice">质量规则、学生主数据和重算结果实时来自 MySQL（<code>gov_*</code> 表），重算会写入 M3 的 <code>sp_metric_value</code>。</p>
       <div class="kpi-grid" id="quality-kpis"></div>
       <div class="two-col">
         <div class="card">
-          <div class="card-head"><h3>质量规则</h3><span class="hint">GET / POST / PATCH</span></div>
+          <div class="card-head"><h3>质量规则</h3></div>
           <div id="rule-list"></div>
           <form id="rule-form" class="form-grid compact">
             <label>规则名<input name="rule_name" required placeholder="成绩值域校验"></label>
@@ -123,7 +130,7 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-head"><h3>学生主数据</h3><span class="hint">GET /student-master</span></div>
+          <div class="card-head"><h3>学生主数据</h3></div>
           <form id="master-form" class="inline-form">
             <input id="master-id" value="1001" aria-label="主数据 ID" required>
             <button class="btn small">查询</button>
@@ -147,7 +154,7 @@
       </div>
       <div class="split">
         <div class="card student-panel">
-          <div class="card-head"><h3>学生</h3><span class="hint">GET /students</span></div>
+          <div class="card-head"><h3>学生</h3></div>
           <div id="student-list" class="student-list"></div>
         </div>
         <div class="card" id="profile-detail">
@@ -165,7 +172,6 @@
           <button class="btn ghost" data-refresh="alerts">刷新</button>
         </div>
       </div>
-      <p class="notice">预警、规则和干预记录来自 MySQL（<code>aa_*</code> 表）；指标取自 M2 的 <code>sp_metric_value</code>，没有指标的学生不参与判定。</p>
       <div class="kpi-grid" id="alert-kpis"></div>
       <div class="card filters">
         <label>状态<select id="alert-status">
@@ -176,16 +182,16 @@
         </select></label>
         <label>等级<select id="alert-level">
           <option value="">全部</option>
-          <option value="red">red</option>
-          <option value="orange">orange</option>
-          <option value="yellow">yellow</option>
+          <option value="red">红色</option>
+          <option value="orange">橙色</option>
+          <option value="yellow">黄色</option>
         </select></label>
         <label>班级<input id="alert-class" placeholder="如 软工2301"></label>
         <button class="btn ghost small" id="alert-filter-reset">重置</button>
       </div>
       <div class="two-col">
         <div class="card">
-          <div class="card-head"><h3>预警规则</h3><span class="hint">GET / PATCH</span></div>
+          <div class="card-head"><h3>预警规则</h3></div>
           <div id="alert-rules"></div>
         </div>
         <div class="card">
@@ -196,20 +202,43 @@
       </div>
       <div class="card" id="alert-history" hidden></div>
     </section>
+
+    <section class="panel" id="panel-api" aria-label="接口测试台">
+      <div class="toolbar"><div><h2>接口测试台</h2><p class="hint">查看平台已注册的路由并发送只读请求。</p></div></div>
+      <div class="two-col">
+        <section class="card" aria-label="路由目录">
+          <div class="card-head"><h3>路由目录</h3></div>
+          <div class="route-list" id="api-routes"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h3>请求与响应</h3></div>
+          <form class="form-grid" id="api-form">
+            <label class="span-2">GET 路径<input id="api-path" value="/api/health" required autocomplete="off"></label>
+            <div><button class="btn" type="submit">发送请求</button></div>
+          </form>
+          <pre class="api-output" id="api-output" aria-live="polite">等待发送请求</pre>
+        </section>
+      </div>
+    </section>
   </main>
 </div>
 
 <dialog id="login-dialog">
   <form id="login-form" class="dialog-form">
     <h3>统一登录</h3>
-    <p class="hint">数据接入、数据治理、学生画像、学业预警需要登录；系统管理员或数据管理员可执行写操作。</p>
-    <label>用户名<input id="login-username" value="admin" autocomplete="username" required></label>
+    <p class="hint">登录后可查看账号权限范围内的数据。</p>
+    <label>用户名<input id="login-username" autocomplete="username" required></label>
     <label>密码<input id="login-password" type="password" autocomplete="current-password" required></label>
     <div class="dialog-actions">
       <button type="button" class="btn ghost" id="login-cancel">取消</button>
       <button type="submit" class="btn">登录</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="report-dialog" aria-label="学生画像报告">
+  <form class="dialog-actions" method="dialog"><button class="btn ghost">关闭报告</button></form>
+  <iframe title="学生画像报告" sandbox></iframe>
 </dialog>
 
 <dialog id="alert-dialog">
@@ -233,7 +262,7 @@
   </form>
 </dialog>
 
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
 <script src="/workspace.js" defer></script>
 </body>
 </html>

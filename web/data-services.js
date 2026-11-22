@@ -1,7 +1,9 @@
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
-const state = {token: '', principal: null, services: [], applications: [], users: [], roles: [], panel: '', offset: 0};
+const SESSION_TOKEN = 'growth-platform.session';
+const SESSION_USER = 'growth-platform.username';
+const state = {token: sessionStorage.getItem(SESSION_TOKEN) || '', principal: null, services: [], applications: [], users: [], roles: [], panel: '', offset: 0};
 const prefix = '/api/modules/data-services';
 const has = (permission) => Boolean(state.principal?.permissions.includes(permission));
 const field = (form, name) => form.elements.namedItem(name);
@@ -14,6 +16,8 @@ function notice(message, error = false) {
   $('#notice').className = error ? 'error' : '';
 }
 function clearSession() {
+  sessionStorage.removeItem(SESSION_TOKEN);
+  sessionStorage.removeItem(SESSION_USER);
   state.token = ''; state.principal = null; state.panel = '';
   for (const key of ['services', 'applications', 'users', 'roles']) state[key] = [];
   $('#workspace').hidden = true; $('#login-panel').hidden = false; $('#logout').hidden = true;
@@ -192,7 +196,10 @@ async function refresh() {
 
 onSubmit('login-form', async (form) => {
   const result = await api('/login', 'POST', {username: value(form, 'username'), password: field(form, 'password').value}, '');
-  state.token = result.access_token; form.reset(); await refresh(); setScope($('#application-form'), state.principal.scope);
+  state.token = result.access_token;
+  sessionStorage.setItem(SESSION_TOKEN, state.token);
+  sessionStorage.setItem(SESSION_USER, value(form, 'username'));
+  form.reset(); await refresh(); setScope($('#application-form'), state.principal.scope);
   notice('登录成功。');
 });
 $('#logout').addEventListener('click', () => run(async () => { await api('/logout', 'POST'); clearSession(); notice('已退出登录。'); }));
@@ -247,4 +254,11 @@ async function loadLogs() {
 onSubmit('log-form', async () => { state.offset = 0; await loadLogs(); });
 $('#previous').addEventListener('click', () => run(async () => { state.offset = Math.max(0, state.offset - 20); await loadLogs(); }));
 $('#next').addEventListener('click', () => run(async () => { state.offset += 20; await loadLogs(); }));
-notice('请登录以访问账号权限内的管理功能。');
+if (state.token) {
+  run(async () => {
+    await refresh();
+    setScope($('#application-form'), state.principal.scope);
+  });
+} else {
+  notice('请登录以访问账号权限内的管理功能。');
+}

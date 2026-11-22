@@ -12,7 +12,9 @@ const statusLabels = { draft: "草稿", published: "已发布", withdrawn: "已�
 let editing = null;
 let jobBusy = false;
 let demo = false;
-let token = "";
+const SESSION_TOKEN = "growth-platform.session";
+const SESSION_USER = "growth-platform.username";
+let token = sessionStorage.getItem(SESSION_TOKEN) || "";
 
 async function request(path, method = "GET", data, extraHeaders = {}) {
   const headers = { "Content-Type": "application/json", ...extraHeaders };
@@ -257,6 +259,32 @@ function showView(view, permissions = []) {
   }
 }
 
+
+function clearCareerSession() {
+  token = "";
+  sessionStorage.removeItem(SESSION_TOKEN);
+  sessionStorage.removeItem(SESSION_USER);
+}
+
+async function showSignedInView() {
+  const identity = await request(securityPrefix + "/me");
+
+  sessionStorage.setItem(SESSION_TOKEN, token);
+  sessionStorage.setItem(SESSION_USER, identity.username);
+  message.textContent = "";
+  if (identity.student_no && identity.permissions.includes("career.recommendations.read")) {
+    mode.textContent = "学生 · 本人推荐";
+    showView("student");
+  } else if (identity.scope.type === "all" && identity.permissions.some((code) =>
+    code.startsWith("career.jobs.") || code === "career.strategy.write" || code === "career.outcomes.read")) {
+    mode.textContent = "就业指导中心 · 正式模式";
+    showView("manager", identity.permissions);
+  } else {
+    message.textContent = "当前账号没有职业推荐权限";
+    showView("");
+  }
+}
+
 document.querySelector("#demo-manager").addEventListener("click", () => showView("manager"));
 document.querySelector("#demo-student").addEventListener("click", () => showView("student"));
 demoStudent.addEventListener("change", resetRecommendations);
@@ -267,21 +295,9 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
   submit.disabled = true;
   try {
     token = (await request(securityPrefix + "/login", "POST", Object.fromEntries(new FormData(form)))).access_token;
-    const identity = await request(securityPrefix + "/me");
-    message.textContent = "";
-    if (identity.student_no && identity.permissions.includes("career.recommendations.read")) {
-      mode.textContent = "学生 · 本人推荐";
-      showView("student");
-    } else if (identity.scope.type === "all" && identity.permissions.some((code) =>
-      code.startsWith("career.jobs.") || code === "career.strategy.write" || code === "career.outcomes.read")) {
-      mode.textContent = "就业指导中心 · 正式模式";
-      showView("manager", identity.permissions);
-    } else {
-      message.textContent = "当前账号没有职业推荐权限";
-      showView("");
-    }
+    await showSignedInView();
   } catch (error) {
-    token = "";
+    clearCareerSession();
     message.textContent = error.message;
     showView("");
   } finally {
@@ -297,7 +313,7 @@ logout.addEventListener("click", async () => {
   } catch (error) {
     message.textContent = error.message;
   } finally {
-    token = "";
+    clearCareerSession();
     logout.disabled = false;
     mode.textContent = "正式模式 · 请登录";
     showView("");
@@ -457,10 +473,19 @@ recommendationForm.addEventListener("submit", async (event) => {
   }
 });
 
-api("/mode").then((result) => {
+api("/mode").then(async (result) => {
   demo = result.demo;
   document.querySelector("#demo-views").hidden = !demo;
   document.querySelector("#demo-student-field").hidden = !demo;
   mode.textContent = demo ? "本地演示 · 独立样例数据" : "正式模式 · 请登录";
+  if (token && !demo) {
+    try {
+      await showSignedInView();
+      return;
+    } catch (error) {
+      clearCareerSession();
+      message.textContent = error.message;
+    }
+  }
   showView(demo ? "manager" : "");
 }).catch((error) => { message.textContent = error.message; });
