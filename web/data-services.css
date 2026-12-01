@@ -42,6 +42,56 @@
 .module-page dialog { padding: 18px; }
 .module-page .career .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); gap: 12px; }
 .module-page .career .modules > * { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.module-page .career #demo-views {
+  width: fit-content; padding: 4px; gap: 4px;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--card);
+}
+.module-page .career #demo-views button:not(.btn) { background: transparent; color: var(--muted); }
+.module-page .career #demo-views button:not(.btn):hover { background: #f3efff; color: var(--primary-dark); }
+.module-page .career #demo-views button[aria-pressed="true"]:not(.btn) { background: var(--primary); color: #fff; }
+.module-page .career #recommendation-form {
+  padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #faf9fd;
+}
+.module-page .career #recommendation-message { margin: 16px 0 10px; color: var(--muted); }
+.module-page .career #recommendation-message:empty { display: none; }
+.module-page .career #recommendation-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); align-items: start;
+}
+.module-page .career #recommendation-list > .career-recommendation {
+  padding: 0; border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: var(--shadow);
+}
+.career-recommendation-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 18px;
+}
+.career-recommendation-head h3 { overflow-wrap: anywhere; }
+.career-recommendation-head p { margin: 0; color: var(--muted); }
+.career-match-score {
+  display: grid; gap: 3px; justify-items: center; min-width: 76px; padding: 9px 10px;
+  border-radius: 10px; background: #f1ecff; color: var(--primary-dark);
+}
+.career-match-score strong { font-size: 25px; line-height: 1; font-variant-numeric: tabular-nums; }
+.career-match-score span { font-size: 12px; }
+.career-recommendation summary {
+  padding: 12px 18px; border-top: 1px solid var(--line); color: var(--primary-dark);
+  font-weight: 650; cursor: pointer;
+}
+.career-recommendation summary:hover, .career-recommendation details[open] summary { background: #faf8ff; }
+.career-recommendation-detail { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
+.career-recommendation-detail h4 { margin: 0 0 10px; font-size: 14px; }
+.career-description { margin: 0 0 14px; color: var(--muted); overflow-wrap: anywhere; }
+.career-description:empty { display: none; }
+.career-criteria { display: grid; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.career-criteria li {
+  display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 6px 10px;
+  padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere;
+}
+.career-criteria small { grid-column: 1 / -1; color: var(--muted); }
+.career-criterion-status { padding: 2px 6px; border-radius: 6px; background: #fff1d9; color: #744700; font-size: 12px; }
+.career-criterion-status[data-result="passed"] { background: #e8f7ef; color: #206244; }
+.career-criterion-status[data-result="missing"] { background: #efedf5; color: #58516b; }
+.career-feedback { padding-top: 14px; border-top: 1px solid var(--line); }
+.career-feedback [role="status"] { margin-bottom: 0; color: var(--muted); }
+.career-feedback [role="status"]:empty { display: none; }
 .module-page .requirement { padding: 8px; background: #faf8ff; border-radius: 8px; }
 .module-page .pager button { flex-shrink: 0; }
 @media (max-width: 680px) {

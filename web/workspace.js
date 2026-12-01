@@ -641,6 +641,30 @@ async function lookupMasterById(id) {
   }
 }
 
+const metricNames = new Map([
+  ['attendance', '出勤率'],
+  ['attendance_rate', '出勤率'],
+  ['avg_score', '平均成绩'],
+  ['credit_rate', '学分完成率'],
+  ['credit_total', '已修学分'],
+  ['failed_courses', '不及格门数'],
+  ['score_avg', '平均成绩'],
+  ['score_pass_rate', '及格率'],
+]);
+const recalcPercent = new Intl.NumberFormat('zh-CN', {
+  style: 'percent',
+  maximumFractionDigits: 4,
+});
+
+function formatMetricValue(code, value) {
+  if (!Number.isFinite(value)) return value;
+  if (code === 'credit_rate' || code === 'attendance') return recalcPercent.format(value);
+  if (code === 'attendance_rate' || code === 'score_pass_rate') {
+    return recalcPercent.format(value / 100);
+  }
+  return value;
+}
+
 async function triggerRecalc() {
   const term = (($('#recalc-term') && $('#recalc-term').value) || '').trim();
   try {
@@ -653,7 +677,7 @@ async function triggerRecalc() {
     const students = Array.isArray(result.results) ? result.results : [];
     const rows = students
       .flatMap((item) => Object.entries(item.metrics || {}).map(([code, value]) =>
-        `<tr><td>${escapeHtml(item.student_id)}</td><td><code>${escapeHtml(code)}</code></td><td>${value}</td></tr>`))
+        `<tr><td>${escapeHtml(item.student_id)}</td><td title="${escapeHtml(code)}">${escapeHtml(metricNames.get(code) ?? code)}</td><td>${escapeHtml(formatMetricValue(code, value))}</td></tr>`))
       .join('');
     box.innerHTML = `<div class="card-head"><h3>指标重算结果</h3>${badge(result.status || 'finished', 'success')}</div>
       <div class="result-grid">
@@ -726,8 +750,8 @@ function renderProfile(profile) {
   </div>
   <div class="card-head"><h3>指标</h3>${badge(`${metrics.length} 项`, 'info')}</div>
   ${metrics.length ? `<table><thead><tr><th>指标</th><th>数值</th><th>单位</th><th>来源</th><th>计算时间</th></tr></thead><tbody>${metrics.map((metric) => `<tr>
-    <td><b>${escapeHtml(metric.metric_code)}</b></td><td>${escapeHtml(metric.value)}</td>
-    <td>${escapeHtml(metric.unit || '—')}</td><td>${escapeHtml(metric.source || '—')}</td>
+    <td><b title="${escapeHtml(metric.metric_code)}">${escapeHtml(metricNames.get(metric.metric_code) ?? metric.metric_code)}</b></td><td>${escapeHtml(metric.value)}</td>
+    <td>${escapeHtml(metric.unit || '—')}</td><td>${escapeHtml(metric.source === 'governance' ? '数据治理' : (metric.source || '—'))}</td>
     <td>${escapeHtml(metric.calculated_at || '—')}</td>
   </tr>`).join('')}</tbody></table>` : empty('该学期暂无指标。')}
   <div class="card-head" style="margin-top:18px"><h3>标签</h3>${badge(`${tags.length} 个`, 'purple')}</div>
@@ -782,6 +806,12 @@ async function loadAlerts() {
   renderAlerts();
 }
 
+const alertOperators = new Map([['lt', '低于'], ['lte', '不高于'], ['gt', '高于'], ['gte', '不低于']]);
+const alertLevels = new Map([['red', '红色'], ['orange', '橙色'], ['yellow', '黄色']]);
+const alertStatuses = new Map([
+  ['open', '待处理'], ['claimed', '已认领'], ['closed', '已关闭'], ['not_applicable', '不适用'],
+]);
+
 function renderAlerts() {
   const dashboard = state.alertDashboard || {};
   $('#alert-kpis').innerHTML = [
@@ -796,8 +826,8 @@ function renderAlerts() {
   $('#alert-rules').innerHTML = rules.length
     ? `<table><thead><tr><th>ID</th><th>规则</th><th>条件</th><th>等级</th><th>状态</th><th></th></tr></thead><tbody>${rules.map((rule) => `<tr class="${rule.enabled ? '' : 'row-disabled'}">
       <td>${escapeHtml(rule.id)}</td><td>${escapeHtml(rule.name)}</td>
-      <td><code>${escapeHtml(rule.metric)} ${escapeHtml(rule.operator)} ${escapeHtml(rule.threshold)}</code></td>
-      <td>${badge(rule.level, levelTone(rule.level))}</td>
+      <td>${escapeHtml(metricNames.get(rule.metric) ?? rule.metric)} ${escapeHtml(alertOperators.get(rule.operator) ?? rule.operator)} ${escapeHtml(formatMetricValue(rule.metric, rule.threshold))}</td>
+      <td>${badge(alertLevels.get(rule.level) ?? rule.level, levelTone(rule.level))}</td>
       <td>${badge(rule.enabled ? '启用' : '停用', rule.enabled ? 'success' : 'neutral')}</td>
       <td class="actions"><button class="btn ghost small" data-alert-rule-toggle="${escapeHtml(rule.id)}" data-enabled="${rule.enabled ? 1 : 0}">${rule.enabled ? '停用' : '启用'}</button></td>
     </tr>`).join('')}</tbody></table>`
@@ -811,8 +841,8 @@ function renderAlerts() {
         const term = alert.metric_term ? ` · 学期 ${escapeHtml(alert.metric_term)}` : '';
         return `<div class="alert-item">
         <div class="alert-line"><b>${escapeHtml(alert.student_name || alert.student_id)}</b>
-          ${badge(alert.level, levelTone(alert.level))}
-          ${badge(alert.status, statusTone(alert.status))}
+          ${badge(alertLevels.get(alert.level) ?? alert.level, levelTone(alert.level))}
+          ${badge(alertStatuses.get(alert.status) ?? alert.status, statusTone(alert.status))}
           ${alert.overdue ? badge('超时', 'danger') : ''}
         </div>
         <p class="alert-meta">${escapeHtml(alert.class_name || '—')} · 学号 ${escapeHtml(alert.student_id)} · 规则 ${escapeHtml(alert.rule_id)} · 指标值 ${escapeHtml(alert.metric_value)}${term} · 认领人 ${escapeHtml(alert.assignee || '未认领')}</p>

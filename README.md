@@ -42,7 +42,8 @@ ctest --preset windows-vs2026
 
 首次启动正式模式前设置至少 6 字符的 `PLATFORM_ADMIN_PASSWORD`，用于创建 `admin` 账号。权限管理与账号创建见 [数据服务与权限管理](docs/data-services.md)
 
-一条命令跑通 M1→M6 的端到端演示见 [scripts/e2e_demo.py](scripts/e2e_demo.py)：先启动服务，再执行 `py -3 scripts/e2e_demo.py 8090`。
+Windows 汇报演示：先构建 `platform_server`，然后在仓库根目录运行
+`powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\start_demo.ps1`。脚本启动专用 MySQL 和后端、导入样例并验证 M1→M6。默认使用 CLion 的 `cmake-build-debug/platform_server.exe`，其他构建可通过 `-Server` 指定。启动后打开 [8094 工作台](http://127.0.0.1:8094/workspace)。账号和演示顺序见 [换机部署与现场演示](docs/换机部署.md#现场演示)。
 
 现在可用的公共接口：
 
@@ -93,4 +94,4 @@ app.add_module_route("student-profile", "GET", "/:student_id",
 
 ## 当前边界
 
-这个轻量服务只用于本地联调：单线程、每个连接只处理一个请求、请求体上限 1 MiB，不支持分块传输、TLS 或生产部署。路由采用固定路径和 `:参数名`；查询串与请求体仅保留原文，具体格式解析由模块自行决定。M5/M6 已经接入统一鉴权和审计，M1/M2/M3/M4 的权限接入是本轮收口任务之一；M2/M4 仍为内存实现。运行前需先启动 MySQL 8.4 并建好 `student_platform` 库与账号。涉及通用接口变更时，先在主分支协商，避免六个分支分别修改核心文件。
+这个轻量服务只用于本地联调。服务单线程运行，每个连接只处理一个请求，请求体上限为 1 MiB。六个模块均接入统一鉴权并使用 MySQL 持久化。手动启动时，先启动 MySQL 8.4，并准备与连接配置对应的数据库和账号。

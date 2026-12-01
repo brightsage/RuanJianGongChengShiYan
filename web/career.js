@@ -237,6 +237,8 @@ function resetRecommendations() {
 function showView(view, permissions = []) {
   login.hidden = demo || !!token;
   logout.hidden = !token;
+  document.querySelector("#demo-manager").setAttribute("aria-pressed", String(view === "manager"));
+  document.querySelector("#demo-student").setAttribute("aria-pressed", String(view === "student"));
   studentView.hidden = view !== "student";
   resetRecommendations();
   const managesCatalog = view === "manager" && (demo || permissions.some((code) =>
@@ -382,16 +384,33 @@ outcomesForm.addEventListener("submit", async (event) => {
   }
 });
 
+const competencyNames = new Map([
+  ["programming", "编程能力"], ["databases", "数据库能力"],
+  ["score_avg", "平均成绩"], ["attendance_rate", "出勤率"],
+]);
+
 function renderReason(container, detail, student, viewVersion) {
   const description = document.createElement("p");
+  description.className = "career-description";
   description.textContent = detail.job.description;
+  const heading = document.createElement("h4");
+  heading.textContent = "匹配指标明细";
   const items = document.createElement("ul");
+  items.className = "career-criteria";
   for (const item of detail.criteria) {
     const entry = document.createElement("li");
+    const capability = document.createElement("strong");
+    capability.textContent = competencyNames.get(item.competency_code) ?? item.competency_code;
+    const status = document.createElement("span");
+    status.className = "career-criterion-status";
+    status.dataset.result = item.status;
     const result = item.status === "missing" ? "画像缺失" :
       (item.status === "passed" ? `达标（${item.student_score} 分）` :
         `${item.student_score} 分，差 ${item.gap} 分`);
-    entry.textContent = `${item.competency_code} · 达标线 ${item.threshold} · 权重 ${item.weight} · ${result} · 贡献 ${item.contribution.toFixed(2)} 分`;
+    status.textContent = result;
+    const breakdown = document.createElement("small");
+    breakdown.textContent = `达标线 ${item.threshold} · 权重 ${item.weight} · 贡献 ${item.contribution.toFixed(2)} 分`;
+    entry.append(capability, status, breakdown);
     items.append(entry);
   }
   const form = document.querySelector("#feedback-template").content.firstElementChild.cloneNode(true);
@@ -415,19 +434,33 @@ function renderReason(container, detail, student, viewVersion) {
       submit.disabled = false;
     }
   });
-  container.replaceChildren(description, items, form);
+  container.replaceChildren(description, heading, items, form);
 }
 
 function renderRecommendation(item, student, viewVersion) {
   const card = document.createElement("article");
+  card.className = "career-recommendation";
+  const header = document.createElement("header");
+  header.className = "career-recommendation-head";
+  const identity = document.createElement("div");
   const title = document.createElement("h3");
   title.textContent = item.title;
   const summary = document.createElement("p");
-  summary.textContent = `${item.industry} · ${jobTypes[item.job_type]} · ${item.score.toFixed(2)} 分`;
+  summary.textContent = `${item.industry} · ${jobTypes[item.job_type] ?? item.job_type}`;
+  identity.append(title, summary);
+  const score = document.createElement("div");
+  score.className = "career-match-score";
+  const points = document.createElement("strong");
+  points.textContent = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format(item.score);
+  const label = document.createElement("span");
+  label.textContent = "匹配分";
+  score.append(points, label);
+  header.append(identity, score);
   const details = document.createElement("details");
   const toggle = document.createElement("summary");
   toggle.textContent = "查看匹配理由与反馈";
   const content = document.createElement("div");
+  content.className = "career-recommendation-detail";
   details.append(toggle, content);
   let loading = false;
   let loaded = false;
@@ -446,7 +479,7 @@ function renderRecommendation(item, student, viewVersion) {
       loading = false;
     }
   });
-  card.append(title, summary, details);
+  card.append(header, details);
   return card;
 }
 

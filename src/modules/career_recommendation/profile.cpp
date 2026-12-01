@@ -24,6 +24,14 @@ std::optional<double> normalize(const student_profile::MetricValue& metric) {
     if ((metric.unit == "score_100" || metric.unit == "%") && metric.value <= 100) {
         return metric.value;
     }
+    // Governance writes these standard metrics without a unit, including existing rows.
+    if (metric.unit.empty() && metric.source == "governance") {
+        if (metric.metric_code == "credit_rate" && metric.value <= 1) return 100 * metric.value;
+        if ((metric.metric_code == "score_avg" || metric.metric_code == "attendance_rate" ||
+             metric.metric_code == "score_pass_rate") && metric.value <= 100) {
+            return metric.value;
+        }
+    }
     return std::nullopt;
 }
 

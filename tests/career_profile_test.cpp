@@ -1,3 +1,4 @@
+#include "modules/career_recommendation/profile.hpp"
 #include "modules/student_profile/sqlite_repository.hpp"
 #include "test_support.hpp"
 
@@ -70,4 +71,17 @@ int main() {
     const auto& changed = result.at("items").at(std::size_t{0});
     expect(changed.at("id").as_int64() != id && changed.at("score").as_double() == 100, "new profile version");
     expect(career(student, "GET", rec_path + "/reason").dump() == old_reason.dump(), "original reason retained");
+
+    app.security()->with_connection([](platform::Database& db) {
+        const std::string term = "governance-term";
+        platform::student_profile::SqliteProfileRepository profiles(db);
+        profiles.upsert_metric({0, "1001", "score_avg", term, 90, "", "governance", ""});
+        profiles.upsert_metric({0, "1001", "credit_rate", term, 0.4, "", "governance", ""});
+        profiles.upsert_metric({0, "1001", "credit_total", term, 8, "", "governance", ""});
+        profiles.upsert_metric({0, "1001", "attendance_rate", term, 101, "", "governance", ""});
+        profiles.upsert_metric({0, "1001", "score_pass_rate", term, 90, "", "external", ""});
+        const auto profile = platform::career::load_profile(db, "1001", term);
+        expect(profile.scores.size() == 2 && profile.scores.at("score_avg") == 90 &&
+               profile.scores.at("credit_rate") == 40, "normalize only supported unitless governance metrics");
+    });
 }
